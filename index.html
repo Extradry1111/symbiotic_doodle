@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Symbiotic Doodle – Balanced Edition</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <style>
+    /* ========== АНИМАЦИИ ========== */
+    @keyframes flicker {
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+        opacity: 1;
+        text-shadow: 0 0 10px #33ffcc, 0 0 20px #00ffaa, 0 0 30px #00ff88;
+      }
+      20%, 24%, 55% {
+        opacity: 0.8;
+        text-shadow: none;
+      }
+    }
+    @keyframes borderShift {
+      to { border-image: linear-gradient(405deg, #00ffcc, #00ffaa, #00ff88, #00ffcc) 1; }
+    }
+    @keyframes bgMove {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    /* ========== ГЛОБАЛЬНЫЕ СТИЛИ ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #111, #000) no-repeat;
+      background-size: 400% 400%;
+      animation: bgMove 20s ease infinite;
+      overflow: hidden;
+      font-family: 'Orbitron', sans-serif;
+      color: #33ffcc;
+    }
+    h1 {
+      text-align: center;
+      font-size: 48px;
+      color: #33ffcc;
+      text-shadow: 0 0 10px #33ffcc, 0 0 20px #00ffaa, 0 0 30px #00ff88;
+      margin: 10px 0;
+      animation: flicker 3s infinite;
+    }
+
+    /* ========== КОНТЕЙНЕР ИГРЫ ========== */
+    #gameContainer {
+      position: relative;
+      width: 400px;
+      height: 600px;
+      margin: 20px auto;
+      border: 4px solid;
+      border-image: linear-gradient(45deg, #00ffcc, #00ffaa, #00ff88, #00ffcc) 1;
+      animation: borderShift 5s linear infinite;
+      background: transparent;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+    }
+
+    /* ========== ОВЕРЛЕЙ ПАУЗЫ ========== */
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      color: #33ffcc;
+      font-size: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      display: none;
+      backdrop-filter: blur(5px);
+    }
+
+    /* ========== UI ========== */
+    #scoreBoard {
+      text-align: center;
+      font-size: 22px;
+      text-shadow: 0 0 5px #33ffcc, 0 0 10px #00ffaa;
+      margin-bottom: 10px;
+    }
+    button {
+      font-family: 'Orbitron', sans-serif;
+      cursor: pointer;
+      transition: all 0.3s;
+      border: none;
+      border-radius: 5px;
+      color: #003300;
+      font-weight: bold;
+    }
+    #startBtn, #pauseBtn, #restartBtn {
+      display: block;
+      margin: 10px auto;
+      padding: 10px 20px;
+      font-size: 16px;
+      background: linear-gradient(145deg, #33cc33, #22aa22);
+      box-shadow: 0 0 10px rgba(51, 255, 204, 0.5);
+    }
+    #startBtn:hover, #pauseBtn:hover, #restartBtn:hover {
+      background: linear-gradient(145deg, #55ee55, #44cc44);
+      transform: scale(1.05);
+    }
+    #pauseBtn, #restartBtn { display: none; }
+
+    /* ========== КРАСИВЫЙ GAME OVER ========== */
+    #gameOverUI {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 3;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(10px);
+    }
+    #gameOverContent {
+      text-align: center;
+      background: linear-gradient(145deg, rgba(0, 20, 30, 0.8), rgba(0, 40, 60, 0.8));
+      padding: 30px;
+      border-radius: 10px;
+      border: 2px solid rgba(51, 255, 204, 0.5);
+      box-shadow: 0 0 20px rgba(0, 255, 204, 0.3);
+      animation: fadeIn 0.5s ease-out;
+      max-width: 90%;
+    }
+    #gameOverContent h2 {
+      font-size: 36px;
+      margin-bottom: 20px;
+      color: #ff3366;
+      text-shadow: 0 0 10px #ff3366;
+      animation: pulse 2s infinite;
+    }
+    #gameOverContent p {
+      font-size: 22px;
+      margin: 10px 0;
+      color: #ccffcc;
+    }
+    #finalScore, #bestScore {
+      font-weight: bold;
+      color: #ffff66;
+      text-shadow: 0 0 5px #ffff66;
+    }
+  </style>
+</head>
+<body>
+  <h1>SYMBIOTIC DOODLE</h1>
+  <div id="gameContainer">
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <div id="overlay">PAUSED</div>
+  </div>
+  <div id="scoreBoard">Score: 0  Best: 0</div>
+  <button id="startBtn">START GAME</button>
+  <button id="pauseBtn">PAUSE</button>
+
+  <!-- Красивый Game Over экран -->
+  <div id="gameOverUI">
+    <div id="gameOverContent">
+      <h2>GAME OVER</h2>
+      <p>Your score: <span id="finalScore">0</span></p>
+      <p>Best score: <span id="bestScore">0</span></p>
+      <button id="restartBtn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    // ========== CANVAS & CONTROLS ==========
+    const canvas       = document.getElementById('gameCanvas'),
+          ctx          = canvas.getContext('2d'),
+          overlay      = document.getElementById('overlay'),
+          scoreBoard   = document.getElementById('scoreBoard'),
+          startBtn     = document.getElementById('startBtn'),
+          pauseBtn     = document.getElementById('pauseBtn'),
+          gameOverUI   = document.getElementById('gameOverUI'),
+          finalScoreEl = document.getElementById('finalScore'),
+          bestScoreEl  = document.getElementById('bestScore'),
+          restartBtn   = document.getElementById('restartBtn');
+
+    let keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.key] = true;
+      if (isPlaying && e.key === 'p') togglePause();
+    });
+    window.addEventListener('keyup', e => keys[e.key] = false);
+
+    // Тач-контролы для мобильных
+    canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      const x = e.touches[0].clientX - r.left;
+      keys.ArrowLeft = x < canvas.width / 2;
+      keys.ArrowRight = x >= canvas.width / 2;
+    });
+    canvas.addEventListener('touchend', () => {
+      keys.ArrowLeft = keys.ArrowRight = false;
+    });
+
+    // ========== ASSETS ==========
+    const playerImg = new Image(); playerImg.src = 'player.png';
+    const coinImg   = new Image(); coinImg.src   = 'coin.png';
+    const sLand     = new Audio('land.mp3');   sLand.volume = 0.5;
+    const sBreak    = new Audio('break.mp3');  sBreak.volume = 0.5;
+    const sCoin     = new Audio('coin.mp3');   sCoin.volume = 0.5;
+    const bgMusic   = new Audio('bg-loop.mp3'); bgMusic.loop = true; bgMusic.volume = 0.3;
+
+    // ========== GAME STATE ==========
+    let player, platforms, coins, trails, particles;
+    let score = 0,
+        bestScore = parseInt(localStorage.getItem('bestScore')) || 0;
+    let isPlaying = false,
+        isPaused  = false,
+        bgGridOffset = 0;
+
+    function updateScore() {
+      scoreBoard.textContent = `Score: ${score}  Best: ${bestScore}`;
+    }
+    updateScore();
+
+    // ========== ИНИЦИАЛИЗАЦИЯ (БОЛЬШОЙ ПЕРСОНАЖ!) ==========
+    function init() {
+      player = {
+        x: canvas.width / 2 - 30, // Центр (ширина 60px)
+        y: 500,                  // Стартовая позиция (на платформе y=550)
+        width: 60,               // Было 40
+        height: 60,              // Было 40
+        vy: 0,
+        jumpPower: 18,           // Увеличил (было 15)
+        gravity: 0.8             // Увеличил (было 0.6)
+      };
+      platforms = [];
+      coins     = [];
+      trails    = [];
+      particles = [];
+      for (let i = 0; i < 50; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          radius: 1 + Math.random() * 1.5,
+          alpha: 0.1 + Math.random() * 0.2,
+          dy: 0.1 + Math.random() * 0.3
+        });
+      }
+    }
+
+    // ========== СОЗДАНИЕ ПЛАТФОРМ (СТАРТОВАЯ ПЛИТКА + УМЕРЕННЫЕ МОНЕТКИ) ==========
+    function createPlatforms() {
+      const types = ['static', 'boost', 'moving', 'disappear'];
+
+      // Стартовая платформа (всегда внизу)
+      platforms.push({
+        x: canvas.width / 2 - 50,
+        y: 550,
+        width: 100,
+        height: 12,
+        type: 'static',
+        dir: 1,
+        speed: 1,
+        used: false
+      });
+
+      // Остальные платформы (монетки только на каждой 3-й)
+      for (let i = 1; i < 9; i++) {
+        const w = 80 + Math.random() * 40;
+        const x = Math.random() * (canvas.width - w);
+        const y = 550 - i * 70;
+        const type = types[Math.floor(Math.random() * types.length)];
+        platforms.push({
+          x, y, width: w, height: 10,
+          type,
+          dir: Math.random() < 0.5 ? 1 : -1,
+          speed: 1 + Math.random() * 1,
+          used: false
+        });
+
+        // Монетка только на каждой 3-й платформе
+        if (i % 3 === 0 && type !== 'disappear') {
+          coins.push({
+            x: x + w / 2 - 16,
+            y: y - 25,
+            width: 32,
+            height: 32
+          });
+        }
+      }
+    }
+
+    // ========== СПАВН ДОПОЛНИТЕЛЬНЫХ МОНЕТОК (РЕЖЕ!) ==========
+    function spawnRandomCoins() {
+      if (platforms.length === 0) return;
+      const randomPlatform = platforms[Math.floor(Math.random() * platforms.length)];
+      if (randomPlatform.type !== 'disappear' && Math.random() < 0.1) { // 10% шанс (было 50%)
+        coins.push({
+          x: randomPlatform.x + randomPlatform.width / 2 - 16,
+          y: randomPlatform.y - 25,
+          width: 32,
+          height: 32
+        });
+      }
+    }
+
+    // ========== РИСОВАНИЕ ==========
+    function drawBackground() {
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, '#0a0a0a');
+      grad.addColorStop(1, '#001122');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Неоновая сетка
+      ctx.strokeStyle = 'rgba(0, 255, 204, 0.2)';
+      ctx.lineWidth = 1;
+      for (let y = canvas.height - (bgGridOffset % 30); y < canvas.height; y += 30) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+      for (let x = 0; x < canvas.width; x += 30) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      bgGridOffset += 0.5;
+
+      // Частицы
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(102, 255, 204, ${p.alpha})`;
+        ctx.shadowColor = 'rgba(102, 255, 204, 0.7)';
+        ctx.shadowBlur = 6;
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        p.y -= p.dy;
+        if (p.y < 0) p.y = canvas.height;
+      });
+    }
+
+    function drawTrails() {
+      for (let i = 0; i < trails.length; i++) {
+        const t = trails[i];
+        ctx.fillStyle = `rgba(51, 255, 204, ${t.alpha})`;
+        ctx.fillRect(t.x, t.y, t.size, t.size);
+        t.alpha -= 0.02;
+        if (t.alpha <= 0) {
+          trails.splice(i, 1);
+          i--;
+        }
+      }
+    }
+
+    function drawPlatforms() {
+      platforms.forEach(p => {
+        if (p.type === 'disappear' && p.used) return;
+        let col, sh;
+        switch (p.type) {
+          case 'boost':     col = '#33ff33'; sh = '#33ff33'; break;
+          case 'moving':    col = '#ffd700'; sh = '#ffd700'; break;
+          case 'disappear': col = '#ff3333'; sh = '#ff3333'; break;
+          default:          col = '#228822'; sh = '#228822';
+        }
+        ctx.fillStyle = col;
+        ctx.shadowColor = sh;
+        ctx.shadowBlur = 8;
+        ctx.fillRect(p.x, p.y, p.width, p.height);
+        ctx.shadowBlur = 0;
+      });
+    }
+
+    function drawCoins() {
+      coins.forEach(c => {
+        if (coinImg.complete) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(255, 204, 51, 0.8)';
+          ctx.shadowBlur = 12;
+          ctx.drawImage(coinImg, c.x, c.y, c.width, c.height);
+          ctx.restore();
+        } else {
+          // Fallback: круглая монетка
+          ctx.beginPath();
+          ctx.fillStyle = '#ffcc33';
+          ctx.shadowColor = '#ffcc33';
+          ctx.shadowBlur = 10;
+          ctx.arc(c.x + c.width / 2, c.y + c.height / 2, c.width / 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      });
+    }
+
+    function drawPlayer() {
+      if (playerImg.complete) {
+        ctx.shadowColor = '#33ffcc';
+        ctx.shadowBlur = 20;
+        ctx.drawImage(playerImg, player.x, player.y, player.width, player.height);
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = '#33ffcc';
+        ctx.shadowColor = '#33ffcc';
+        ctx.shadowBlur = 15;
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // ========== ПАУЗА ==========
+    function togglePause() {
+      if (!isPlaying) return;
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? 'RESUME' : 'PAUSE';
+      overlay.style.display = isPaused ? 'flex' : 'none';
+      isPaused ? bgMusic.pause() : bgMusic.play();
+    }
+
+    // ========== КРАСИВЫЙ GAME OVER ==========
+    function gameOver() {
+      isPlaying = false;
+      bgMusic.pause();
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('bestScore', bestScore);
+      }
+      finalScoreEl.textContent = score;
+      bestScoreEl.textContent = bestScore;
+      gameOverUI.style.display = 'flex';
+      startBtn.style.display = 'none';
+      pauseBtn.style.display = 'none';
+    }
+
+    // ========== СТАРТ ИГРЫ ==========
+    function startGame() {
+      init();
+      createPlatforms();
+      score = 0;
+      updateScore();
+      gameOverUI.style.display = 'none';
+      startBtn.style.display = 'none';
+      pauseBtn.style.display = 'block';
+      isPlaying = true;
+      isPaused = false;
+      pauseBtn.textContent = 'PAUSE';
+      bgMusic.currentTime = 0;
+      bgMusic.play();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ========== ОСНОВНОЙ ЦИКЛ ==========
+    function gameLoop() {
+      if (!isPlaying) return;
+
+      drawBackground();
+      drawTrails();
+      drawPlatforms();
+      drawCoins();
+      drawPlayer();
+
+      if (isPaused) {
+        requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      // Управление
+      if (keys.ArrowLeft)  player.x -= 7;
+      if (keys.ArrowRight) player.x += 7;
+
+      // Трейл
+      trails.push({
+        x: player.x + player.width / 2 - 5,
+        y: player.y + player.height / 2 - 5,
+        size: 10,
+        alpha: 0.6
+      });
+      if (trails.length > 20) trails.shift();
+
+      // Физика
+      player.vy += player.gravity;
+      player.y += player.vy;
+
+      // Обёртка по горизонтали
+      if (player.x < -player.width) player.x = canvas.width;
+      if (player.x > canvas.width) player.x = -player.width;
+      if (player.y > canvas.height) {
+        gameOver();
+        return;
+      }
+
+      // Движущиеся платформы
+      platforms.forEach(p => {
+        if (p.type === 'moving') {
+          p.x += p.dir * p.speed;
+          if (p.x <= 0 || p.x + p.width >= canvas.width) p.dir *= -1;
+        }
+      });
+
+      // Столкновения с платформами
+      if (player.vy > 0) {
+        for (let p of platforms) {
+          if (p.type === 'disappear' && p.used) continue;
+          if (
+            player.x + player.width > p.x &&
+            player.x < p.x + p.width &&
+            player.y + player.height > p.y &&
+            player.y + player.height < p.y + p.height + player.vy
+          ) {
+            sLand.currentTime = 0;
+            sLand.play();
+
+            if (p.type === 'boost') {
+              player.vy = -player.jumpPower * 1.5;
+            } else {
+              player.vy = -player.jumpPower;
+            }
+
+            if (p.type === 'disappear') {
+              p.used = true;
+              sBreak.currentTime = 0;
+              sBreak.play();
+            }
+
+            score++;
+            updateScore();
+            break;
+          }
+        }
+      }
+
+      // Сбор монет (теперь +15 очков)
+      coins = coins.filter(c => {
+        if (
+          player.x + player.width > c.x &&
+          player.x < c.x + c.width &&
+          player.y + player.height > c.y &&
+          player.y < c.y + c.height
+        ) {
+          score += 15; // Увеличил награду (было 10)
+          updateScore();
+          sCoin.currentTime = 0;
+          sCoin.play();
+          return false;
+        }
+        return true;
+      });
+
+      // Скролл вверх
+      if (player.y < canvas.height / 2) {
+        const diff = canvas.height / 2 - player.y;
+        player.y = canvas.height / 2;
+        platforms.forEach(p => {
+          p.y += diff;
+          if (p.y > canvas.height) {
+            p.x = Math.random() * (canvas.width - p.width);
+            p.y = -p.height;
+            p.type = ['static', 'boost', 'moving', 'disappear'][Math.floor(Math.random() * 4)];
+            p.used = false;
+            p.dir = Math.random() < 0.5 ? 1 : -1;
+            p.speed = 1 + Math.random() * 1;
+          }
+        });
+        coins.forEach(c => {
+          c.y += diff;
+          if (c.y > canvas.height) c.y = -c.height;
+        });
+        score += Math.floor(diff / 10);
+        updateScore();
+      }
+
+      // Спавн новых монет РЕЖЕ (10% шанс)
+      if (score > 50 && Math.random() < 0.02) { // Было 0.05
+        spawnRandomCoins();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ========== СОБЫТИЯ ==========
+    startBtn.addEventListener('click', startGame);
+    pauseBtn.addEventListener('click', togglePause);
+    restartBtn.addEventListener('click', startGame);
+  </script>
+</body>
+</html>
